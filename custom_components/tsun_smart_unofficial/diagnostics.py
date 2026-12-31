@@ -34,6 +34,7 @@ TO_REDACT = {
     "stationId",
     "systemId",
     "deviceId",
+    "device_id",
     "gatewayId",
     "createdDate",
     "gridTime",

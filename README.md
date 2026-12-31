@@ -15,6 +15,12 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
 </p>
 
+> [!NOTE]
+> **This is a modified version of [MarcusStockhaus/ha-tsun-smart-unofficial](https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial)** by Marcus Stockhaus (GPL-3.0),
+> changed in December 2026 to add TSUN micro-inverters: one device per inverter, with sensors for each PV input.
+> Tested with data from one 800 W inverter. Please report problems with this version here, not to the original project.
+> Both use the same integration name (`tsun_smart_unofficial`), so install only one of them.
+
 > [!IMPORTANT]
 > **Unofficial community project. Not affiliated with, endorsed by or supported by TSUN / TSUNESS.**
 > "TSUN", "TSUN Smart" and "SolarCan" are names of their respective owners and are used here only to
@@ -51,7 +57,7 @@ reads them and gives you the storage state in Home Assistant.
 | Battery status | e.g. `discharge` |
 | Cloud status, Last cloud update | diagnostics |
 | Online (binary sensor) | `off` while the logger is offline |
-| Device report (Configure dialog or button) | shows a prefilled GitHub issue link and an e-mail link, see [help wanted](#help-wanted-other-devices) |
+| Device report (Configure dialog or button) | shows a prefilled GitHub issue link, see [help wanted](#help-wanted-other-devices) |
 
 The battery and PV details come from the same screen the app shows under *Devices → Battery → Real-time*; they are only created if your system delivers them. The house-connection sensors were seen on one system with a smart meter (an EcoTracker-compatible meter feeding the DCU, with its values modified by the owner), so treat them as **experimental**: with import the grid power matches the meter, feed-in shows as negative (confirmed by a second user with a Shelly Pro 3EM), and the three totals were the meter's own counters divided by 1000 and with import/export swapped, so they are disabled by default and not suitable for the energy dashboard. These values are also snapshots that the logger uploads every 5 minutes, not continuous measurements.
 
@@ -129,7 +135,7 @@ Suggested setup (author's own system, still being verified):
 ## Installation
 
 ### HACS (custom repository)
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial`, category **Integration**.
+1. HACS → ⋮ → **Custom repositories** → add `https://github.com/DominusEcho/ha-tsun-smart-inverter`, category **Integration**.
 2. Install **TSUN Smart (unofficial)**, restart Home Assistant.
 3. Settings → Devices & services → **Add integration** → *TSUN Smart (unofficial)*.
 4. Enter the e-mail and password of your TSUN Smart app account.
@@ -165,7 +171,7 @@ You can help without writing code:
 2. A Home Assistant notification appears with a link. It opens a **prefilled GitHub issue** that contains only the
    *structure* of your cloud data (device types, product IDs, which fields have data) — **no values, serial numbers,
    names or addresses**. Nothing is sent automatically; you review and submit it yourself.
-3. **No GitHub account?** The notification also contains an e-mail link to the maintainer and the report text to copy.
+3. The notification also contains the report text to copy.
 4. Add what the app shows that is missing here. For more detail you can also attach the redacted
    *Download diagnostics* file (check it for personal data first and delete the `home_assistant` / `custom_components` block at the top).
 

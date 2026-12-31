@@ -1,12 +1,12 @@
 {
   "domain": "tsun_smart_unofficial",
   "name": "TSUN Smart (unofficial)",
-  "codeowners": ["@MarcusStockhaus"],
+  "codeowners": ["@DominusEcho"],
   "config_flow": true,
-  "documentation": "https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial",
+  "documentation": "https://github.com/DominusEcho/ha-tsun-smart-inverter",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial/issues",
+  "issue_tracker": "https://github.com/DominusEcho/ha-tsun-smart-inverter/issues",
   "requirements": [],
-  "version": "0.5.0"
+  "version": "0.6.0b1"
 }

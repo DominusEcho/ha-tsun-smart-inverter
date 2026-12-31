@@ -94,7 +94,7 @@ def test_report_contains_structure_but_no_values_or_identifiers():
 
 def test_issue_url_is_prefilled_and_bounded():
     url = model.issue_url(model.build_report("0.2.0", "2026.10.4", RAW))
-    assert url.startswith("https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial/issues/new?template=device-report.yml")
+    assert url.startswith("https://github.com/DominusEcho/ha-tsun-smart-inverter/issues/new?template=device-report.yml")
     assert len(url) <= 7000
     big = {i: RAW[1] for i in range(60)}
     assert len(model.issue_url(model.build_report("0.2.0", "x", big))) <= 7000
@@ -143,6 +143,12 @@ def test_mail_report_is_compact_and_flags_unknown_devices():
     assert "type=99" in mail and "newField" in mail
     assert len(model.mailto_url(report, "a@b.c")) < 1800
     assert "shortened" not in model.mailto_url(report, "a@b.c")
+
+
+def test_report_message_without_email_offers_github_only():
+    msg = model.report_message(model.build_report("0.2.4", "x", RAW), "")
+    assert "issues/new?template=device-report.yml" in msg
+    assert "mailto:" not in msg and "e-mail" not in msg.lower()
 
 
 def test_report_message_contains_links_and_text():

@@ -17,6 +17,7 @@ from homeassistant.const import (
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
+    UnitOfFrequency,
     UnitOfPower,
     UnitOfTemperature,
 )
@@ -36,6 +37,8 @@ class TsunSensorDescription(SensorEntityDescription):
     # Field of the device screen: the sensor is created as soon as the cloud lists the field, even if its value
     # happens to be empty at start-up (it then shows as unknown until a value arrives).
     dev_field: str | None = None
+    # Number of the PV input, for names like "PV2 power".
+    pv_input: int | None = None
 
 
 def _dev(key: str) -> Callable[[dict[str, Any]], Any]:
@@ -120,6 +123,54 @@ DEVICE_SENSORS: tuple[TsunSensorDescription, ...] = (
     _dev_sensor("A_P_METER", "meter_power_a", **_METER_DIAG, **_WATT),
     _dev_sensor("B_P_METER", "meter_power_b", **_METER_DIAG, **_WATT),
     _dev_sensor("C_P_METER", "meter_power_c", **_METER_DIAG, **_WATT),
+)
+
+_KWH = dict(
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    device_class=SensorDeviceClass.ENERGY,
+    state_class=SensorStateClass.TOTAL_INCREASING,
+    suggested_display_precision=2,
+)
+_MAX_PV_INPUTS = 6
+
+# Values of a micro-inverter (device type 15). Seen on a TSUN 800 W inverter with two PV inputs.
+INVERTER_SENSORS: tuple[TsunSensorDescription, ...] = (
+    TsunSensorDescription(
+        key="inverter_power", translation_key="inverter_power", value_fn=lambda d: d["inverter_power"], **_WATT
+    ),
+    TsunSensorDescription(
+        key="inverter_today", translation_key="inverter_today", value_fn=lambda d: d["inverter_today"], **_KWH
+    ),
+    _dev_sensor("Et_ge0", "inverter_total", **_KWH),
+    _dev_sensor("AV1", "ac_voltage", **_VOLT),
+    _dev_sensor("AC1", "ac_current", **_AMP),
+    _dev_sensor(
+        "AF1",
+        "ac_frequency",
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        device_class=SensorDeviceClass.FREQUENCY,
+        state_class=_MEAS,
+        suggested_display_precision=2,
+    ),
+    _dev_sensor("TEMP_1", "inverter_temp", **_TEMP),
+    *(
+        _dev_sensor(f"{field}{n}", name, pv_input=n, **kind)
+        for n in range(1, _MAX_PV_INPUTS + 1)
+        for field, name, kind in (
+            ("DP", "input_power", _WATT),
+            ("DV", "input_voltage", _VOLT),
+            ("DC", "input_current", _AMP),
+            ("D_P_G_Pv", "input_today", _KWH),
+            ("C_P_G_Pv", "input_total", _KWH),
+        )
+    ),
+    TsunSensorDescription(
+        key="last_update",
+        translation_key="last_update",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=_DIAG,
+        value_fn=lambda d: d["last_update"],
+    ),
 )
 
 _METER = lambda d: bool(d["has_meter"])  # noqa: E731
@@ -300,6 +351,19 @@ UNIT_SENSORS: tuple[TsunSensorDescription, ...] = (
     *DEVICE_SENSORS,
     LOGGER_SIGNAL,
 )
+# Not created for a plant that never had a storage unit.
+_BATTERY_KEYS = frozenset(
+    {
+        "soc",
+        "battery_power",
+        "remaining_energy",
+        "battery_status",
+        "charge_today",
+        "discharge_today",
+        "charge_total",
+        "discharge_total",
+    }
+)
 TURBO_STATE = SensorEntityDescription(
     key="turbo_state",
     translation_key="turbo_state",
@@ -326,7 +390,7 @@ async def async_setup_entry(
         TsunSensor(coordinator, station_id, description)
         for station_id, data in coordinator.data.items()
         for description in (*SENSORS, *DEVICE_SENSORS, *METER_SENSORS)
-        if wanted(description, data)
+        if wanted(description, data) and (data["storage_seen"] or description.key not in _BATTERY_KEYS)
     ]
     entities.extend(TsunTurboState(coordinator, station_id, TURBO_STATE) for station_id in coordinator.data)
     # Further storage units of a station (e.g. two DCU2000Lite in one plant) get their own device and entities.
@@ -340,11 +404,21 @@ async def async_setup_entry(
                 )
                 if wanted(unit_description, unit):
                     entities.append(TsunSensor(coordinator, station_id, unit_description, unit["device_id"]))
+        for inverter in data["inverters"]:
+            for description in (*INVERTER_SENSORS, LOGGER_SIGNAL):
+                if wanted(description, inverter):
+                    inverter_description = replace(description, key=f"{description.key}_dev{inverter['device_id']}")
+                    entities.append(TsunSensor(coordinator, station_id, inverter_description, inverter["device_id"]))
     async_add_entities(entities)
 
 
 class TsunSensor(TsunEntity, SensorEntity):
     entity_description: TsunSensorDescription
+
+    @property
+    def translation_placeholders(self) -> dict[str, str]:
+        n = self.entity_description.pv_input
+        return {} if n is None else {"input": str(n)}
 
     @property
     def native_value(self) -> Any:

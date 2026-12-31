@@ -1,5 +1,9 @@
 # Changelog / Änderungsprotokoll
 
+## 0.6.0b1 – 2026-12-31
+- EN: Micro-inverters (device type 15) get their own device: power, energy today/total, AC voltage/current, grid frequency, temperature, and power, voltage, current and energy per PV input. While an inverter is offline its live values are unknown and its energy counters stay. Plants that never had a storage unit no longer get empty battery sensors. Tested with data from one 800 W inverter with two PV inputs.
+- DE: Mikrowechselrichter (Gerätetyp 15) erhalten ein eigenes Gerät: Leistung, Energie heute/gesamt, AC-Spannung/-Strom, Netzfrequenz, Temperatur sowie Leistung, Spannung, Strom und Energie je PV-Eingang. Ist ein Wechselrichter offline, sind die Live-Werte unbekannt, die Energiezähler bleiben. Anlagen ohne Speicher erhalten keine leeren Batteriesensoren mehr. Getestet mit Daten eines 800-W-Wechselrichters mit zwei PV-Eingängen.
+
 ## 0.5.0 – 2026-12-07
 - EN: Adds an experimental, timed Turbo test run per plant. Set the duration and optional pause between windows. Home Assistant starts the next window once TSUN reports that the previous one has ended. The run can be stopped manually, and the status sensor and diagnostics report window counts and data gaps.
 - DE: Ergänzt einen experimentellen, befristeten Turbo-Testlauf pro Anlage mit einstellbarer Dauer und optionaler Pause zwischen den Fenstern. Home Assistant startet das nächste Fenster nach der Ende-Meldung von TSUN. Der Lauf kann manuell beendet werden. Statussensor und Diagnose zeigen Fensterzahl und Datenlücken.

@@ -15,6 +15,12 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/lizenz-GPL--3.0-blue"></a>
 </p>
 
+> [!NOTE]
+> **Dies ist eine geänderte Version von [MarcusStockhaus/ha-tsun-smart-unofficial](https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial)** von Marcus Stockhaus (GPL-3.0),
+> im Dezember 2026 um TSUN-Mikrowechselrichter erweitert: ein Gerät pro Wechselrichter, mit Sensoren für jeden PV-Eingang.
+> Getestet mit Daten eines 800-W-Wechselrichters. Probleme mit dieser Version bitte hier melden, nicht beim Originalprojekt.
+> Beide verwenden denselben Integrationsnamen (`tsun_smart_unofficial`), daher nur eine davon installieren.
+
 > [!IMPORTANT]
 > **Inoffizielles Community-Projekt. Keine Verbindung zu TSUN / TSUNESS, nicht von TSUN unterstützt oder freigegeben.**
 > „TSUN“, „TSUN Smart“ und „SolarCan“ sind Namen ihrer jeweiligen Inhaber und werden hier nur genannt, um zu
@@ -132,7 +138,7 @@ Vorschlag (eigenes System des Autors, wird noch überprüft):
 ## Installation
 
 ### HACS (benutzerdefiniertes Repository)
-1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/MarcusStockhaus/ha-tsun-smart-unofficial` als Kategorie **Integration** hinzufügen.
+1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/DominusEcho/ha-tsun-smart-inverter` als Kategorie **Integration** hinzufügen.
 2. **TSUN Smart (inoffiziell)** installieren, Home Assistant neu starten.
 3. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → *TSUN Smart (inoffiziell)*.
 4. E-Mail und Passwort deines TSUN-Smart-App-Kontos eingeben.
@@ -169,7 +175,7 @@ So hilfst du, ohne zu programmieren:
 2. In Home Assistant erscheint eine Benachrichtigung mit einem Link. Er öffnet ein **vorausgefülltes GitHub-Issue**, das nur die
    *Struktur* deiner Cloud-Daten enthält (Gerätetypen, Produkt-IDs, welche Felder Daten haben) – **keine Werte,
    Seriennummern, Namen oder Adressen**. Es wird nichts automatisch gesendet; du prüfst und sendest es selbst ab.
-3. **Kein GitHub-Konto?** Die Benachrichtigung enthält auch einen E-Mail-Link an den Maintainer und den Berichtstext zum Kopieren.
+3. Die Benachrichtigung enthält auch den Berichtstext zum Kopieren.
 4. Ergänze, was die App zeigt und hier fehlt. Für mehr Details kannst du zusätzlich die geschwärzte Datei
    *Diagnose herunterladen* anhängen (vorher auf persönliche Daten prüfen und den Block `home_assistant` / `custom_components` am Anfang löschen).
 

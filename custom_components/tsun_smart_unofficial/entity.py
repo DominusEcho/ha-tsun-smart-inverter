@@ -26,6 +26,10 @@ _EMPTY_UNIT: dict[str, Any] = {
     "discharge_today": None,
     "discharge_total": None,
     "device_time": None,
+    "online": None,
+    "inverter_power": None,
+    "inverter_today": None,
+    "last_update": None,
 }
 
 
@@ -39,7 +43,7 @@ class TsunEntity(CoordinatorEntity[TsunCoordinator]):
         description: EntityDescription,
         unit_id: int | None = None,
     ) -> None:
-        """unit_id is None for the station's main device, else the cloud device id of a further storage unit."""
+        """unit_id is None for the station's main device, else the cloud device id of a storage unit or inverter."""
         super().__init__(coordinator)
         self.entity_description = description
         self._station_id = station_id
@@ -53,6 +57,15 @@ class TsunEntity(CoordinatorEntity[TsunCoordinator]):
                 manufacturer="TSUN (cloud data, unofficial)",
                 model="DCU2000Lite" if station["has_storage"] else "PV station",
             )
+        elif (inverter := self._find_unit(station, "inverters")) is not None:
+            rated = inverter["dev"].get("P_r1")
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, f"{station_id}_dev{unit_id}")},
+                name=f"TSUN {station['name']} inverter {inverter['ordinal']}",
+                manufacturer="TSUN (cloud data, unofficial)",
+                model=f"Micro-inverter {rated:.0f} W" if isinstance(rated, (int, float)) else "Micro-inverter",
+                sw_version=inverter["dev"].get("SWv1"),
+            )
         else:
             unit = self._find_unit(station) or {}
             self._attr_device_info = DeviceInfo(
@@ -63,15 +76,16 @@ class TsunEntity(CoordinatorEntity[TsunCoordinator]):
                 model="DCU2000Lite",
             )
 
-    def _find_unit(self, station: dict[str, Any]) -> dict[str, Any] | None:
-        for unit in station.get("units") or []:
-            if unit["device_id"] == self._unit_id:
-                return unit
+    def _find_unit(self, station: dict[str, Any], *kinds: str) -> dict[str, Any] | None:
+        for kind in kinds or ("units", "inverters"):
+            for unit in station.get(kind) or []:
+                if unit["device_id"] == self._unit_id:
+                    return unit
         return None
 
     @property
     def station(self) -> dict[str, Any]:
-        """The data this entity reads: the station, or for a further storage unit that unit's values."""
+        """The data this entity reads: the station, or for a storage unit or inverter its own values."""
         data = self.coordinator.data[self._station_id]
         if self._unit_id is None:
             return data

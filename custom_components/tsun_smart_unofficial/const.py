@@ -25,4 +25,5 @@ DEVICE_TYPE_STORAGE = 3  # DCU2000Lite (DC-coupled storage unit)
 DEVICE_TYPE_LOGGER = 18  # WiFi data logger / gateway
 
 # Optional way to send a device report without a GitHub account (opens the user's mail app).
-REPORT_EMAIL = "marcus@stockha.us"
+# Empty: no e-mail link is shown.
+REPORT_EMAIL = ""

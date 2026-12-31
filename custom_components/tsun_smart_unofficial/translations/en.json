@@ -213,6 +213,42 @@
       },
       "meter_power_c": {
         "name": "Smart meter power phase C"
+      },
+      "inverter_power": {
+        "name": "Power"
+      },
+      "inverter_today": {
+        "name": "Energy today"
+      },
+      "inverter_total": {
+        "name": "Energy total"
+      },
+      "ac_voltage": {
+        "name": "AC voltage"
+      },
+      "ac_current": {
+        "name": "AC current"
+      },
+      "ac_frequency": {
+        "name": "Grid frequency"
+      },
+      "inverter_temp": {
+        "name": "Temperature"
+      },
+      "input_power": {
+        "name": "PV{input} power"
+      },
+      "input_voltage": {
+        "name": "PV{input} voltage"
+      },
+      "input_current": {
+        "name": "PV{input} current"
+      },
+      "input_today": {
+        "name": "PV{input} energy today"
+      },
+      "input_total": {
+        "name": "PV{input} energy total"
       }
     },
     "binary_sensor": {

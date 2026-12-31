@@ -1,6 +1,8 @@
 """Binary sensors."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -25,7 +27,13 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: TsunConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(TsunOnline(coordinator, sid, ONLINE) for sid in coordinator.data)
+    entities = [TsunOnline(coordinator, sid, ONLINE) for sid in coordinator.data]
+    entities.extend(
+        TsunOnline(coordinator, sid, replace(ONLINE, key=f"online_dev{inverter['device_id']}"), inverter["device_id"])
+        for sid, station in coordinator.data.items()
+        for inverter in station["inverters"]
+    )
+    async_add_entities(entities)
 
 
 class TsunOnline(TsunEntity, BinarySensorEntity):

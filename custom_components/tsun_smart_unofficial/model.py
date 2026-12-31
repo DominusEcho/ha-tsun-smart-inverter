@@ -11,6 +11,8 @@ from datetime import datetime, timezone, tzinfo
 from typing import Any
 
 DEVICE_TYPE_STORAGE = 3
+DEVICE_TYPE_INVERTER = 15
+_STATUS_OFFLINE = 3
 
 
 def hash_password(password: str) -> str:
@@ -174,12 +176,63 @@ def unit_values(device: dict[str, Any], dev: dict[str, Any], tz: tzinfo | None) 
     return values
 
 
+def inverter_devices(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """All micro-inverters of a station that have an id, oldest first (the cloud list order may change)."""
+    return sorted(
+        (d for d in devices if d.get("deviceType") == DEVICE_TYPE_INVERTER and d.get("deviceId") is not None),
+        key=lambda d: d["deviceId"],
+    )
+
+
+# Fields of an inverter's device screen that keep their meaning while it is offline (at night it has no power).
+_INVERTER_KEEP_OFFLINE = re.compile(r"SWv1|P_r1|Et_ge0|Etdy_ge0|[CD]_P_G_Pv\d+")
+_INVERTER_LIFETIME = re.compile(r"Et_ge0|C_P_G_Pv\d+")
+
+
+def inverter_values(device: dict[str, Any], dev: dict[str, Any], ordinal: int) -> dict[str, Any]:
+    """Values of one micro-inverter: from its device screen, with the device list as fallback.
+
+    The cloud keeps showing the last measurement of an offline inverter, so live values are dropped then.
+    A lifetime counter of 0 is dropped too: it would look like a meter reset in the long-term statistics.
+    """
+    online = device.get("deviceStatus") != _STATUS_OFFLINE
+    dev = {
+        key: None
+        if (not online and not _INVERTER_KEEP_OFFLINE.fullmatch(key)) or (value == 0 and _INVERTER_LIFETIME.fullmatch(key))
+        else value
+        for key, value in dev.items()
+    }
+    power = _number(dev.get("APo_t1"))
+    if power is None and online:
+        power = _number(device.get("generationPower"))
+    today = _number(dev.get("Etdy_ge0"))
+    return {
+        "device_id": device["deviceId"],
+        "ordinal": ordinal,
+        "dev": dev,
+        "online": online,
+        "inverter_power": power,
+        "inverter_today": today if today is not None else _number(device.get("generationToday")),
+        "last_update": _timestamp(device.get("collectionTime")),
+    }
+
+
+def inverter_field_ids(data: dict[Any, dict[str, Any]]) -> set[str]:
+    """One id per device screen field of every inverter, to notice fields that were missing at start-up."""
+    return {
+        f"{station_id}_dev{inverter['device_id']}:{field}"
+        for station_id, station in data.items()
+        for inverter in station.get("inverters") or []
+        for field in inverter["dev"]
+    }
+
+
 def expected_device_identifiers(data: dict[Any, dict[str, Any]]) -> set[str]:
-    """Device identifiers the current data needs: one per station plus one per further storage unit."""
+    """Device identifiers the current data needs: one per station, further storage unit and inverter."""
     wanted: set[str] = set()
     for station_id, station in data.items():
         wanted.add(str(station_id))
-        for unit in station.get("units") or []:
+        for unit in [*(station.get("units") or []), *(station.get("inverters") or [])]:
             wanted.add(f"{station_id}_dev{unit['device_id']}")
     return wanted
 
@@ -270,6 +323,8 @@ def parse_station(
     device_data: dict[str, Any] | None = None,
     signal: int | None = None,
     units: list[dict[str, Any]] | None = None,
+    inverters: list[dict[str, Any]] | None = None,
+    storage_seen: bool = True,
 ) -> dict[str, Any]:
     """Condense one station into the values the entities show."""
     storage = [d for d in devices if d.get("deviceType") == DEVICE_TYPE_STORAGE]
@@ -280,6 +335,8 @@ def parse_station(
     return {
         "name": station.get("name") or "TSUN",
         "has_storage": bool(storage),
+        # False only for a plant that never had a storage unit: it gets no battery sensors
+        "storage_seen": storage_seen or bool(storage),
         "soc": flow.get("batterySoc"),
         "battery_power": _signed_battery_power(flow),
         "battery_status": flow.get("batteryStatus"),
@@ -312,6 +369,8 @@ def parse_station(
         "logger_signal": signal,
         # further storage units of the same station (second, third, ...): [{"dev": {...}, "logger_signal": n}]
         "units": units or [],
+        # micro-inverters of the station, see inverter_values()
+        "inverters": inverters or [],
         "serials": [d.get("deviceSn") for d in devices if d.get("deviceSn")],
         "device_types": sorted({d.get("deviceType") for d in devices if d.get("deviceType") is not None}),
     }
@@ -320,7 +379,7 @@ def parse_station(
 # --------------------------------------------------------------------------
 # Device report: a value-free structural summary + prefilled GitHub issue link
 # --------------------------------------------------------------------------
-REPO = "MarcusStockhaus/ha-tsun-smart-unofficial"
+REPO = "DominusEcho/ha-tsun-smart-inverter"
 _MAX_URL = 7000
 
 # Fields already known from a DCU2000Lite. The compact (e-mail) report lists only what is *not* in here.
@@ -446,12 +505,30 @@ REPORT_INTRO = (
 )
 
 
+REPORT_INTRO_GITHUB = (
+    "**EN:** Nothing was sent. The link below opens a prefilled GitHub issue that contains only the structure of your "
+    "cloud data (field names, device types) - no values, serial numbers or names. Review it, add what the TSUN Smart "
+    "app shows that is missing here, and send it yourself.\n\n"
+    "**DE:** Es wurde nichts gesendet. Der Link unten öffnet ein vorausgefülltes GitHub-Issue, das nur die Struktur "
+    "deiner Cloud-Daten enthält (Feldnamen, Gerätetypen) - keine Werte, Seriennummern oder Namen. Prüfe den Text, "
+    "ergänze, was die TSUN-Smart-App zeigt und hier fehlt, und sende ihn selbst ab.\n\n"
+)
+
+
 def report_message(report: dict[str, str], email: str, repo: str = REPO) -> str:
-    """Markdown shown to the user (notification or dialog): intro, both links and the copyable full text."""
+    """Markdown shown to the user (notification or dialog): intro, link(s) and the copyable full text.
+
+    Without an e-mail address only the GitHub link is offered.
+    """
+    mail_link = (
+        f"[No GitHub account? Send by e-mail / Kein GitHub-Konto? Per E-Mail senden]({mailto_url(report, email)})\n\n"
+        if email
+        else ""
+    )
     return (
-        REPORT_INTRO
+        (REPORT_INTRO if email else REPORT_INTRO_GITHUB)
         + f"[GitHub: open prefilled issue / Vorausgefülltes Issue öffnen]({issue_url(report, repo)})\n\n"
-        + f"[No GitHub account? Send by e-mail / Kein GitHub-Konto? Per E-Mail senden]({mailto_url(report, email)})\n\n"
+        + mail_link
         + "**Report text (copy if needed) / Berichtstext (bei Bedarf kopieren):**\n\n"
         + "```\n"
         + report["summary"]

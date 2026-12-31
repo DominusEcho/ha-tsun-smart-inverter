@@ -22,6 +22,9 @@ from .model import (
     assign_units,
     expected_device_identifiers,
     flatten_device_data,
+    inverter_devices,
+    inverter_field_ids,
+    inverter_values,
     logger_signal,
     parse_station,
     plan_device_changes,
@@ -201,7 +204,7 @@ class TsunCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         return {"stations": self._stations, "missing": self._missing}
 
     async def _unit_details(self, station_id: int, unit: dict[str, Any]) -> dict[str, Any]:
-        """Real-time detail values and logger signal of one storage unit."""
+        """Real-time detail values and logger signal of one storage unit or inverter."""
         device_id = unit["deviceId"]
         device_data: dict[str, Any] = {}
         signal = None
@@ -245,8 +248,23 @@ class TsunCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
                             **unit_values(unit, detail["dev"], tz),
                         }
                     )
+                inverters = []
+                for ordinal, inverter in enumerate(inverter_devices(devices), 1):
+                    detail = await self._unit_details(sid, inverter)
+                    inverters.append(
+                        {**inverter_values(inverter, detail["dev"], ordinal), "logger_signal": detail["logger_signal"]}
+                    )
                 raw[sid] = {"station": station, "flow": flow, "devices": devices}
-                result[sid] = parse_station(station, flow, devices, first["dev"], first["logger_signal"], units)
+                result[sid] = parse_station(
+                    station,
+                    flow,
+                    devices,
+                    first["dev"],
+                    first["logger_signal"],
+                    units,
+                    inverters,
+                    storage_seen=state.get("primary") is not None,
+                )
         except TsunAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except TsunApiError as err:
@@ -301,8 +319,10 @@ class TsunCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
             if device_id not in remove and device.via_device_id is not None:
                 registry.async_update_device(device_id, via_device_id=None)
         # New or re-enabled devices have no entities yet: reload once so the platforms create them.
+        # The same goes for inverter fields that were missing at start-up (e.g. Home Assistant started at night).
+        present = wanted | inverter_field_ids(data)
         if self._known is None:
-            self._known = wanted
-        elif enable or wanted - self._known:
-            self._known = wanted
+            self._known = present
+        elif enable or present - self._known:
+            self._known = present
             self.hass.config_entries.async_schedule_reload(entry_id)
