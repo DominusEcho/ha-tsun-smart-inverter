@@ -1,6 +1,10 @@
 # Changelog / Änderungsprotokoll
 
-## 0.6.0b2 – 2027-01-01
+## 2027.1.2 – 2027-01-01
+- EN: The version in the manifest now matches the release number (2027.1.1 still reported itself as 0.6.0b2). No functional changes.
+- DE: Die Version im Manifest entspricht jetzt der Release-Nummer (2027.1.1 meldete sich noch als 0.6.0b2). Keine funktionalen Änderungen.
+
+## 2027.1.1 – 2027-01-01
 - EN: An offline micro-inverter (normally: at night) now shows 0 W instead of unknown, so gauge cards keep working. PV power of a plant without storage is 0 W once all its inverters are offline; before, the last cloud value could stay all night.
 - DE: Ein Mikrowechselrichter, der offline ist (normalerweise nachts), zeigt jetzt 0 W statt unbekannt, damit Gauge-Karten weiter funktionieren. Die PV-Leistung einer Anlage ohne Speicher ist 0 W, sobald alle Wechselrichter offline sind; bisher konnte der letzte Cloud-Wert die ganze Nacht stehen bleiben.
 
