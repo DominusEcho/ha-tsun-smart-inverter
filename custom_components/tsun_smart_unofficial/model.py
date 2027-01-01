@@ -193,6 +193,7 @@ def inverter_values(device: dict[str, Any], dev: dict[str, Any], ordinal: int) -
     """Values of one micro-inverter: from its device screen, with the device list as fallback.
 
     The cloud keeps showing the last measurement of an offline inverter, so live values are dropped then.
+    Its power is 0 instead of unknown: the inverter is powered by the sun, so offline normally means night.
     A lifetime counter of 0 is dropped too: it would look like a meter reset in the long-term statistics.
     """
     online = device.get("deviceStatus") != _STATUS_OFFLINE
@@ -203,7 +204,9 @@ def inverter_values(device: dict[str, Any], dev: dict[str, Any], ordinal: int) -
         for key, value in dev.items()
     }
     power = _number(dev.get("APo_t1"))
-    if power is None and online:
+    if not online:
+        power = 0
+    elif power is None:
         power = _number(device.get("generationPower"))
     today = _number(dev.get("Etdy_ge0"))
     return {
@@ -331,6 +334,10 @@ def parse_station(
     packs = [b for d in storage for b in (d.get("batteries") or [])]
     remaining = [p.get("remainingCapacity") for p in packs if p.get("remainingCapacity") is not None]
     network = flow.get("networkStatus")
+    pv_power = flow.get("generationPower")
+    # The cloud can keep the last plant power all night once every inverter is offline.
+    if inverters and not storage and not any(i["online"] for i in inverters):
+        pv_power = 0
 
     return {
         "name": station.get("name") or "TSUN",
@@ -340,7 +347,7 @@ def parse_station(
         "soc": flow.get("batterySoc"),
         "battery_power": _signed_battery_power(flow),
         "battery_status": flow.get("batteryStatus"),
-        "pv_power": flow.get("generationPower"),
+        "pv_power": pv_power,
         "pv_today": flow.get("generationValue"),
         "charge_today": flow.get("chargeValue"),
         "discharge_today": flow.get("dischargeValue"),

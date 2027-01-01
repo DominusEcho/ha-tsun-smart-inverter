@@ -1,5 +1,9 @@
 # Changelog / Änderungsprotokoll
 
+## 0.6.0b2 – 2027-01-01
+- EN: An offline micro-inverter (normally: at night) now shows 0 W instead of unknown, so gauge cards keep working. PV power of a plant without storage is 0 W once all its inverters are offline; before, the last cloud value could stay all night.
+- DE: Ein Mikrowechselrichter, der offline ist (normalerweise nachts), zeigt jetzt 0 W statt unbekannt, damit Gauge-Karten weiter funktionieren. Die PV-Leistung einer Anlage ohne Speicher ist 0 W, sobald alle Wechselrichter offline sind; bisher konnte der letzte Cloud-Wert die ganze Nacht stehen bleiben.
+
 ## 0.6.0b1 – 2026-12-31
 - EN: Micro-inverters (device type 15) get their own device: power, energy today/total, AC voltage/current, grid frequency, temperature, and power, voltage, current and energy per PV input. While an inverter is offline its live values are unknown and its energy counters stay. Plants that never had a storage unit no longer get empty battery sensors. Tested with data from one 800 W inverter with two PV inputs.
 - DE: Mikrowechselrichter (Gerätetyp 15) erhalten ein eigenes Gerät: Leistung, Energie heute/gesamt, AC-Spannung/-Strom, Netzfrequenz, Temperatur sowie Leistung, Spannung, Strom und Energie je PV-Eingang. Ist ein Wechselrichter offline, sind die Live-Werte unbekannt, die Energiezähler bleiben. Anlagen ohne Speicher erhalten keine leeren Batteriesensoren mehr. Getestet mit Daten eines 800-W-Wechselrichters mit zwei PV-Eingängen.

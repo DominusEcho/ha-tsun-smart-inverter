@@ -136,8 +136,16 @@ async def test_offline_inverter_keeps_energy_but_drops_live_values(hass, cloud):
     cloud.devices = [cloud.inverter(7, status=3)]
     await refresh(hass, entry)
     assert value(hass, "online_dev7") == "off"
-    assert [value(hass, f"{k}_dev7") for k in ("inverter_power", "dev_dp1", "dev_temp_1")] == ["unknown"] * 3
+    assert [value(hass, f"{k}_dev7") for k in ("dev_dp1", "dev_temp_1")] == ["unknown"] * 2
+    # The cloud still reports 141.5 W for both, but without sun there is no power.
+    assert [float(value(hass, k)) for k in ("inverter_power_dev7", "pv_power")] == [0, 0]
     assert (value(hass, "dev_et_ge0_dev7"), value(hass, "inverter_today_dev7")) == ("2804.91", "0.8")
+
+
+async def test_plant_power_stays_while_one_inverter_is_online(hass, cloud):
+    cloud.devices = [cloud.inverter(7, status=3), cloud.inverter(8)]
+    await setup(hass)
+    assert [float(value(hass, k)) for k in ("inverter_power_dev7", "inverter_power_dev8", "pv_power")] == [0, 141.5, 141.5]
 
 
 async def test_lifetime_counter_of_zero_is_ignored(hass, cloud):
